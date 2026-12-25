@@ -106,7 +106,8 @@ sequenceDiagram
 ## 3b. Bring up a TMDS link
 
 When the configuration is TMDS, or FRL training fell back: spiritlevel, over culvert and
-the PHY's `TmdsPhy`.
+the PHY's `TmdsPhy`. The diagram shows the default settings. A sink without SCDC gets only
+the PHY steps, and no SCDC access.
 
 ```mermaid
 sequenceDiagram
@@ -122,11 +123,11 @@ sequenceDiagram
     APP->>SPL: TmdsLink::bring_up(params, video, config)
 
     SPL->>CUL: clear the FRL rate and FLT_update (a sink that declares FRL)
-    SPL->>CUL: read Sink_Version, write Source_Version
+    SPL->>CUL: write Source_Version
     CUL->>SINK: SCDC reads and writes
     SPL->>PHY: stop_output
-    SPL->>CUL: write TMDS_Config (clock ratio, scrambling)
-    CUL->>SINK: SCDC write
+    SPL->>CUL: update TMDS_Config (clock ratio, scrambling)
+    CUL->>SINK: SCDC read and write
     SPL->>PHY: configure, set_scrambling
     SPL->>SPL: wait out the time after the write
     SPL->>PHY: start_output
