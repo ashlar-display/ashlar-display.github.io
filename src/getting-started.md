@@ -29,6 +29,41 @@ cargo add ashlar --features piaf,concordance
 For `no_std` targets, disable default features; each crate's README lists what remains
 available with `alloc` and without it.
 
+## Connecting the crates
+
+plumbob and spiritlevel do not depend on culvert. Each defines what it needs from SCDC
+(`ScdcClient` for link training, `TmdsScdc` for TMDS bring-up), and a feature makes
+culvert's client provide it. Without the feature, the crates do not fit together and the
+build fails. The feature sits on culvert for training and on spiritlevel for TMDS:
+
+```sh
+# FRL link training
+cargo add plumbob
+cargo add culvert --features plumbob
+
+# TMDS link bring-up
+cargo add culvert
+cargo add spiritlevel --features culvert
+
+# FRL link training, async
+cargo add plumbob-async
+cargo add culvert-async --features plumbob-async
+
+# TMDS link bring-up, async
+cargo add culvert-async
+cargo add spiritlevel-async --features culvert-async
+```
+
+Through the facade, enabling both crates connects them:
+
+```sh
+cargo add ashlar --features hdmi-hal,culvert,plumbob
+```
+
+culvert reaches the sink through hdmi-hal's `ScdcTransport`. If what you have is a DDC
+bus (`DdcBus`), `ScdcOverDdc` makes a transport of it, in hdmi-hal and hdmi-hal-async
+alike.
+
 ## Supported Rust versions
 
 Every crate in the stack builds on Rust 1.85 or newer (`rust-version` in each
