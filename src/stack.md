@@ -1,18 +1,4 @@
-# The stack
-
-```text
-Integration layer      compositor glue · DRM/KMS · source capability query   (planned)
-Driver-adjacent layer  FRL link training · TMDS bring-up                     plumbob · plumbob-async · spiritlevel · spiritlevel-async
-Protocol layer         CEC · eARC                                            (planned)
-Signaling layer        InfoFrames · SCDC                                     cartouche · culvert · culvert-async
-Negotiation layer      enumeration · validation · ranking                    concordance
-Parsing layer          EDID · DisplayID                                      piaf
-Shared types           display vocabulary                                    display-types
-Hardware abstraction   DDC bus · SCDC transport · PHY · time                 hdmi-hal · hdmi-hal-async · hdmi-hal-i2c-dev
-Test support           simulated sink · conformance checks                   maquette
-```
-
-## How a link comes up
+# How a link comes up
 
 One HDMI 2.1 connection, from the first EDID read to video on the wire. "Your code" is the
 part you write; it calls each crate in turn.
@@ -21,7 +7,7 @@ The DDC bus (hdmi-hal's `DdcBus`) carries the EDID reads and, through `ScdcOverD
 culvert's SCDC reads and writes. The sink only answers: every exchange on it starts at the
 source.
 
-### 1–2. Read the sink and choose a configuration
+## 1–2. Read the sink and choose a configuration
 
 ```mermaid
 sequenceDiagram
@@ -50,7 +36,7 @@ sequenceDiagram
     APP->>APP: pick one: an FRL rate, or TMDS
 ```
 
-### 3a. Train an FRL link
+## 3a. Train an FRL link
 
 When the configuration has an FRL rate: plumbob, over culvert and the PHY's `FrlPhy`.
 
@@ -117,7 +103,7 @@ sequenceDiagram
     end
 ```
 
-### 3b. Bring up a TMDS link
+## 3b. Bring up a TMDS link
 
 When the configuration is TMDS, or FRL training fell back: spiritlevel, over culvert and
 the PHY's `TmdsPhy`.
@@ -156,7 +142,7 @@ sequenceDiagram
     SPL-->>APP: BringUpOutcome: LinkUp, with typed warnings
 ```
 
-### 4. Describe the configuration that came up
+## 4. Describe the configuration that came up
 
 ```mermaid
 sequenceDiagram
@@ -171,13 +157,6 @@ sequenceDiagram
     APP->>PHY: hand them to the transmitter (platform code: hdmi-hal has no trait for it)
     PHY->>SINK: video, audio and InfoFrames
 ```
-
-### Not there yet
-
-- Reading the source's capabilities from DRM/KMS
-- Turning the negotiated configuration into a DRM atomic modeset
-- Building InfoFrames from the configuration, and validating them
-- CEC, eARC and further PHY configuration
 
 ## Where policy lives
 

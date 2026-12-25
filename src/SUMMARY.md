@@ -2,7 +2,7 @@
 
 [Introduction](introduction.md)
 
-- [The stack](stack.md)
+- [How a link comes up](stack.md)
 - [Crates](crates.md)
 - [Getting started](getting-started.md)
 - [Principles](principles.md)
