@@ -157,10 +157,3 @@ sequenceDiagram
     APP->>PHY: hand them to the transmitter (platform code: hdmi-hal has no trait for it)
     PHY->>SINK: video, audio and InfoFrames
 ```
-
-## Where policy lives
-
-The parsing and protocol layers are judgment-free: they implement the standard and
-report what they find. The negotiation layer is where opinions live — it ranks candidates
-by a `NegotiationPolicy` you can override, and every accepted or rejected candidate carries
-a reasoning trace explaining why.
