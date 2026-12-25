@@ -7,3 +7,4 @@
 - [Getting started](getting-started.md)
 - [Principles](principles.md)
 - [Beyond HDMI](beyond-hdmi.md)
+- [Supported Rust versions](rust-versions.md)
