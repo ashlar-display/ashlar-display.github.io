@@ -40,6 +40,10 @@ bring up a link yourself, your code supplies:
 - **A PHY driver**, implementing hdmi-hal's `TmdsPhy` and, for FRL, `FrlPhy`. No hardware
   implementation ships: hdmi-hal-i2c-dev's `StubPhy` only passes each call to your
   callback.
+- **PHY power**: a PHY with its own power control (`PhyPower`) is yours to power on before
+  the link comes up; no crate does it for you.
+- **The video itself**: the timing generator, pixel encoding, and deep colour or compression
+  where the configuration uses them. hdmi-hal has no trait for these.
 - **InfoFrame transmission**: handing the encoded packets to your transmitter, for which
   hdmi-hal has no trait.
 - **The DDC bus**, as a `DdcBus`. On Linux userspace, hdmi-hal-i2c-dev provides one over
