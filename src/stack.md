@@ -1,72 +1,150 @@
-# The stack
+# How a link comes up
 
-```text
-Integration layer      compositor glue · DRM/KMS · source capability query   (planned)
-Driver-adjacent layer  FRL link training · TMDS bring-up                     plumbob · plumbob-async · spiritlevel · spiritlevel-async
-Protocol layer         CEC · eARC                                            (planned)
-Signaling layer        InfoFrames · SCDC                                     cartouche · culvert · culvert-async
-Negotiation layer      enumeration · validation · ranking                    concordance
-Parsing layer          EDID · DisplayID                                      piaf
-Shared types           display vocabulary                                    display-types
-Hardware abstraction   DDC bus · SCDC transport · PHY · time                 hdmi-hal · hdmi-hal-async · hdmi-hal-i2c-dev
-Test support           simulated sink · conformance checks                   maquette
+One HDMI 2.1 connection, from the first EDID read to video on the wire. "Your code" is the
+part you write; it calls each crate in turn.
+
+The DDC bus (hdmi-hal's `DdcBus`) carries the EDID reads and, through `ScdcOverDdc`,
+culvert's SCDC reads and writes. The sink only answers: every exchange on it starts at the
+source.
+
+## 1–2. Read the sink and choose a configuration
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant APP as Your code
+    participant PIAF as piaf
+    participant CON as concordance
+    participant SINK as HDMI sink
+
+    loop until EdidReadPlan::next() returns None
+        APP->>PIAF: EdidReadPlan::next()
+        PIAF-->>APP: the next block to read
+        APP->>SINK: read the EDID block over DDC
+        SINK-->>APP: 128 bytes
+        APP->>PIAF: EdidReadPlan::push(block)
+    end
+
+    APP->>PIAF: parse_edid
+    PIAF-->>APP: ParsedEdidRef
+    APP->>PIAF: capabilities_from_edid
+    PIAF-->>APP: DisplayCapabilities
+
+    APP->>APP: DisplayCapabilities →<br/>SinkCapabilities
+    APP->>CON: negotiate(sink, source, cable)
+    CON-->>APP: ranked NegotiatedConfigs,<br/>each with its ReasoningTrace
+    APP->>APP: pick one: an FRL rate,<br/>or TMDS
 ```
 
-## From bytes to a trained link
+## 3a. Train an FRL link
 
-The critical path — what a minimal working HDMI 2.1 link needs, in order:
+When the configuration has an FRL rate: plumbob, over culvert and the PHY's `FrlPhy`. Its
+arrows to the sink are SCDC reads and writes, through culvert.
 
-| Step | What happens                                                                       | Crate            | Status   |
-|------|------------------------------------------------------------------------------------|------------------|----------|
-| 1    | Parse the sink's EDID / DisplayID into typed capabilities                          | piaf             | Released |
-| 2    | Negotiate a ranked list of configurations the sink, source and cable can all carry | concordance      | Released |
-| 3    | Read and write the sink's SCDC registers                                           | culvert          | Released |
-| 4    | Train the FRL link, stepping down rates when the sink asks, falling back to TMDS   | plumbob          | Released |
-| 5    | Choose the TMDS link: clock ratio, scrambling and the sink's `TMDS_Config`         | spiritlevel      | Released |
-| 6    | Bring the TMDS link up over the PHY and SCDC, and check the sink follows           | spiritlevel      | Released |
-| 7    | Run the above against real hardware from Linux userspace                           | hdmi-hal-i2c-dev | Released |
-| 8    | Describe the chosen configuration in InfoFrames                                    | cartouche        | Released |
-| 9    | Discover the source's capabilities from DRM/KMS                                    | —                | Planned  |
-| 10   | Turn the negotiated configuration into a DRM atomic modeset                        | —                | Planned  |
-
-CEC, eARC and further PHY configuration are off the critical path, but planned (soon™).
-
-## Where policy lives
-
-The parsing and protocol layers are judgment-free: they implement the standard and
-report what they find. The negotiation layer is where opinions live — it ranks candidates
-by a `NegotiationPolicy` you can override, and every accepted or rejected candidate carries
-a reasoning trace explaining why.
-
-## End-to-End Data Flow
 ```mermaid
-flowchart TD
-A[Raw EDID bytes] --> B["piaf <br> Parse EDID / DisplayID"]
-B --> C[piaf::DisplayCapabilities]
-C --> C2["Integration Layer<br>Convert to SinkCapabilities"]
-C2 --> D["concordance <br>Negotiation Layer"]
+sequenceDiagram
+    autonumber
+    participant APP as Your code
+    participant PLB as plumbob
+    participant PHY as PHY
+    participant SINK as HDMI sink
 
-    E["SourceCapabilities<br>caller-supplied"] --> D
-    F["CableCapabilities<br>caller-supplied"] --> D
+    APP->>PLB: FrlTrainer::train(rates, config)
 
-    D --> G["Iterator of<br>NegotiatedConfig"]
-    G --> H["Select Configuration<br>(policy / caller)"]
+    Note over PLB,SINK: LTS:2
+    PLB->>SINK: read Update_0 and<br/>Source_Test_Configuration
+    loop until FLT_ready is set, or the time limit
+        PLB->>SINK: read FLT_ready
+    end
 
-    H --> I["culvert <br>SCDC register access"]
-    H -->|TMDS configuration| T["spiritlevel <br>TMDS bring-up"]
-    T -->|"sink's TMDS_Config"| I
-    I --> I2["plumbob <br>FRL state machine"]
-    I2 --> J{Training Outcome}
+    loop each rate in the caller's list, while the sink asks for a lower one (LTS:4)
+        PLB->>SINK: clear FLT_update
+        PLB->>PHY: set_frl_rate,<br/>adjust_equalization,<br/>send_ltp,<br/>set_frl_output(GapOnly)
+        PLB->>SINK: write Config_0, Config_1<br/>(rate, FFE levels)
 
-    J -->|Success| K[Achieved FRL Rate]
-    J -->|Fallback Required| D
+        Note over PLB,SINK: LTS:3
+        loop until the sink passes every lane or asks for a lower rate, or the time limit
+            PLB->>SINK: read Update_0
+            opt FLT_update is set
+                PLB->>SINK: read the per-lane requests<br/>(Status_Flags_1/2)
+                PLB->>PHY: send_ltp,<br/>adjust_equalization<br/>(each lane as asked)
+                PHY->>SINK: link training patterns
+                PLB->>SINK: clear FLT_update
+            end
+        end
+    end
 
-    K --> L["cartouche <br>InfoFrame Encoding"]
-    H --> L
-    L --> M[Encoded HDMI Packets]
-    H -.-> LV["InfoFrame builder<br>(planned)<br>Build and validate<br>against NegotiatedConfig"]
-    L -.-> LV
+    Note over PLB,SINK: LTS:P
+    PLB->>PHY: stop the patterns,<br/>set_frl_output(GapOnly)
+    PLB->>SINK: clear FLT_update
+    loop until FRL_start, or the time limit (FLT_update instead: retrain from LTS:3)
+        PLB->>SINK: read Update_0
+    end
 
-    M --> N["DRM/KMS Integration<br>(planned)"]
-    N --> O["Atomic Commit<br>to Hardware"]
+    alt the sink set FRL_start
+        PLB->>SINK: clear FRL_start
+        PLB-->>APP: TrainingOutcome::<br/>Success { achieved_rate }
+        APP->>PHY: set_frl_output(Active)
+    else training failed at every rate it reached
+        Note over PLB,SINK: LTS:L
+        PLB->>PHY: stop the patterns,<br/>set_frl_rate(NotSupported)
+        PLB->>SINK: write Config_1 with FRL off,<br/>clear FLT_update if set
+        PLB-->>APP: TrainingOutcome::<br/>FallbackRequired { reason }
+        APP->>APP: take a configuration<br/>TMDS can carry,<br/>go on to 3b
+    else the sink is under compliance test (FLT_no_timeout)
+        PLB-->>APP: TrainingOutcome::<br/>NoTimeoutHold { rate }:<br/>the link is left as it is
+    end
+```
+
+## 3b. Bring up a TMDS link
+
+When the configuration is TMDS, or FRL training fell back: spiritlevel, over culvert and
+the PHY's `TmdsPhy`. Its arrows to the sink are SCDC reads and writes, through culvert. The
+diagram shows the default settings. A sink without SCDC gets only the PHY steps, and no
+SCDC access.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant APP as Your code
+    participant SPL as spiritlevel
+    participant PHY as PHY
+    participant SINK as HDMI sink
+
+    APP->>SPL: TmdsLinkParams::choose<br/>(rate, sink, source, policy)
+    SPL-->>APP: clock ratio, scrambling,<br/>the sink's TMDS_Config
+    APP->>SPL: TmdsLink::bring_up<br/>(params, video, config)
+
+    SPL->>SINK: clear the FRL rate and FLT_update<br/>(a sink that declares FRL)
+    SPL->>SINK: write Source_Version
+    SPL->>PHY: stop_output
+    SPL->>SINK: update TMDS_Config<br/>(clock ratio, scrambling)
+    SPL->>PHY: configure, set_scrambling
+    SPL->>SPL: wait out the time<br/>after the write
+    SPL->>PHY: start_output
+    PHY->>SINK: TMDS
+
+    opt the link is scrambled
+        loop until the sink reports scrambling, or the check window closes
+            SPL->>SINK: read the scrambling status
+        end
+    end
+
+    SPL-->>APP: BringUpOutcome: LinkUp,<br/>with typed warnings
+```
+
+## 4. Describe the configuration that came up
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant APP as Your code
+    participant CART as cartouche
+    participant PHY as PHY
+    participant SINK as HDMI sink
+
+    APP->>CART: AVI, Audio, HDR and HDMI Forum VSI<br/>InfoFrames, filled in by your code
+    CART-->>APP: encoded InfoFrames
+    APP->>PHY: hand them to the transmitter<br/>(platform code: hdmi-hal<br/>has no trait for it)
+    PHY->>SINK: video, audio and InfoFrames
 ```

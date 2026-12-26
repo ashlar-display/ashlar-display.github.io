@@ -1,9 +1,10 @@
 # Principles
 
-- **Policy at the right layer.** Parsing layers make no judgements. The negotiation layer is
-  explicitly opinionated but configurable. Hardware layers implement the standard, not policy.
+- **Policy at the right layer.** Parsing, protocol and hardware layers are judgment-free:
+  they implement the standard and report what they find. The negotiation layer is where
+  opinions live: it ranks candidates by a `NegotiationPolicy` you can override.
 - **Modular: pick, combine, replace.** Every layer can be used on its own, combined with
-  the others, or replaced by an implementation of the trait the layer above defines
+  the others, or replaced by an implementation of the trait the layer above defines.
 - **Extensible without forking.** Every library in the stack is designed to be customized
   and configured without modifying its source.
 - **Diagnostics are first-class.** Structured reasoning traces and typed warnings instead of

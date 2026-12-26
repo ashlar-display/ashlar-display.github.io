@@ -27,6 +27,9 @@
         theme,
         fontFamily: '"Open Sans", sans-serif',
         flowchart: { htmlLabels: false },
+        // A diagram wider than the text column is scaled down, labels and all: keep
+        // sequence diagrams narrow with smaller participant boxes and gaps than the default.
+        sequence: { width: 100, actorMargin: 20 },
     });
     document.fonts.ready.then(() => mermaid.run());
 
