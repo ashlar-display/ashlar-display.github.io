@@ -26,8 +26,12 @@ or through the facade, one feature per crate:
 cargo add ashlar --features piaf,concordance
 ```
 
-For `no_std` targets, disable default features; each crate's README lists what remains
-available with `alloc` and without it.
+For `no_std` targets, disable the default features of `display-types`, `piaf`,
+`concordance`, `cartouche` and the `ashlar` facade, which enable `std`. The `hdmi-hal`,
+`culvert`, `plumbob` and `spiritlevel` crates, async ones included, are `no_std` as they
+come; keep the defaults of `spiritlevel` and `spiritlevel-async`, which add the conversion
+from a sink's EDID data. `hdmi-hal-i2c-dev` needs `std`. Each crate's README lists what
+remains available with `alloc` and without it.
 
 ## Connecting the crates
 
