@@ -32,7 +32,10 @@ hdmi-hal, culvert, plumbob and spiritlevel each have an `-async` companion.
 
 ## What you bring
 
-The stack is a set of libraries, not a driver. For a working link your code supplies:
+The stack is a set of libraries, not a driver. Where the operating system's display driver
+brings up the link, as under a Linux compositor, you need only parsing and negotiation
+(piaf and concordance), and you tell concordance the source's and the cable's limits. To
+bring up a link yourself, your code supplies:
 
 - **A PHY driver**, implementing hdmi-hal's `TmdsPhy` and, for FRL, `FrlPhy`. No hardware
   implementation ships: hdmi-hal-i2c-dev's `StubPhy` only passes each call to your
