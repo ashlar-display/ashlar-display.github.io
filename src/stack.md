@@ -8,6 +8,9 @@ culvert's SCDC reads and writes.
 
 ## 1–2. Read the sink and choose a configuration
 
+concordance's conversion and ranked `negotiate` need `alloc`. Without it, `is_config_viable`
+checks one configuration at a time.
+
 ```mermaid
 sequenceDiagram
     autonumber
@@ -29,7 +32,8 @@ sequenceDiagram
     APP->>PIAF: capabilities_from_edid
     PIAF-->>APP: DisplayCapabilities
 
-    APP->>APP: DisplayCapabilities →<br/>SinkCapabilities
+    APP->>CON: sink_capabilities_from_display
+    CON-->>APP: SinkCapabilities, and warnings
     APP->>CON: negotiate(sink, source, cable)
     CON-->>APP: ranked NegotiatedConfigs,<br/>each with its ReasoningTrace
     APP->>APP: pick one: an FRL rate,<br/>or TMDS
