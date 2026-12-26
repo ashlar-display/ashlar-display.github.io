@@ -4,8 +4,7 @@ One HDMI 2.1 connection, from the first EDID read to video on the wire. "Your co
 part you write; it calls each crate in turn.
 
 The DDC bus (hdmi-hal's `DdcBus`) carries the EDID reads and, through `ScdcOverDdc`,
-culvert's SCDC reads and writes. The sink only answers: every exchange on it starts at the
-source.
+culvert's SCDC reads and writes.
 
 ## 1–2. Read the sink and choose a configuration
 
