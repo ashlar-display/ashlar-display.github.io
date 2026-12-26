@@ -39,7 +39,8 @@ sequenceDiagram
 ## 3a. Train an FRL link
 
 When the configuration has an FRL rate: plumbob, over culvert and the PHY's `FrlPhy`. Its
-arrows to the sink are SCDC reads and writes, through culvert.
+arrows to the sink are SCDC reads and writes, through culvert. A time limit that runs out
+never lowers the rate: training skips to the outcomes at the bottom.
 
 ```mermaid
 sequenceDiagram
@@ -85,13 +86,13 @@ sequenceDiagram
         PLB->>SINK: clear FRL_start
         PLB-->>APP: TrainingOutcome::<br/>Success { achieved_rate }
         APP->>PHY: set_frl_output(Active)
-    else training failed at every rate it reached
+    else a time limit ran out, or the sink asked for a retrain or a lower rate and none was left
         Note over PLB,SINK: LTS:L
         PLB->>PHY: stop the patterns,<br/>set_frl_rate(NotSupported)
         PLB->>SINK: write Config_1 with FRL off,<br/>clear FLT_update if set
         PLB-->>APP: TrainingOutcome::<br/>FallbackRequired { reason }
         APP->>APP: take a configuration<br/>TMDS can carry,<br/>go on to 3b
-    else the sink is under compliance test (FLT_no_timeout)
+    else the sink set FLT_no_timeout (compliance test) and the longer time limit ran out
         PLB-->>APP: TrainingOutcome::<br/>NoTimeoutHold { rate }:<br/>the link is left as it is
     end
 ```
