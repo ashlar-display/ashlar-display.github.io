@@ -54,10 +54,10 @@ cargo add culvert-async
 cargo add spiritlevel-async --features culvert-async
 ```
 
-Through the facade, enabling both crates connects them:
+Through the facade, enabling the crates together connects them:
 
 ```sh
-cargo add ashlar --features hdmi-hal,culvert,plumbob
+cargo add ashlar --features hdmi-hal,culvert,plumbob,spiritlevel
 ```
 
 culvert reaches the sink through hdmi-hal's `ScdcTransport`. If what you have is a DDC
