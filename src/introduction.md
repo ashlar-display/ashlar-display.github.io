@@ -18,7 +18,7 @@ documented boundary.
 |----------------------|-------------------------------------------------------|----------------------------|
 | Integration          | compositor glue, DRM/KMS, source capability query     | planned                    |
 | Driver-adjacent      | FRL link training, TMDS bring-up                      | plumbob, spiritlevel       |
-| Protocol             | CEC, eARC, HDCP                                       | planned                    |
+| Protocol             | CEC, eARC, HDCP link management                       | planned                    |
 | Signaling            | InfoFrames, SCDC                                      | cartouche, culvert         |
 | Negotiation          | enumeration, validation, ranking                      | concordance                |
 | Parsing              | EDID, DisplayID                                       | piaf                       |
@@ -55,8 +55,8 @@ Not built yet, so for now also yours:
 - Building InfoFrames from the configuration and validating them (cartouche encodes and
   decodes them)
 
-CEC, eARC, HDCP and further PHY configuration are planned too; a link comes up without
-them.
+CEC, eARC, HDCP link management and further PHY configuration are planned too; a link comes
+up without them. HDCP's cryptography stays in hardware or firmware.
 
 All crates are open source under the MPL-2.0 and published on
 [crates.io](https://crates.io/keywords/ashlar).
