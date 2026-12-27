@@ -71,5 +71,5 @@ alike.
 The minimum Rust version, and how it is raised, is on
 [Supported Rust versions](rust-versions.md).
 
-An end-to-end walkthrough — EDID bytes in, a ranked configuration, its InfoFrames and a
-link-training plan out — is on its way.
+[How a link comes up](stack.md) follows one connection through the crates, from the EDID
+bytes to the InfoFrames.

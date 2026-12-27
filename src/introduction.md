@@ -65,5 +65,5 @@ Not built yet, so for now also yours:
 CEC, eARC, HDCP link management and further PHY configuration are planned too; a link comes
 up without them. HDCP's cryptography stays in hardware or firmware.
 
-All crates are open source under the MPL-2.0 and published on
-[crates.io](https://crates.io/keywords/ashlar).
+[Principles](principles.md) says what the crates hold to. All are open source under the
+MPL-2.0 and published on [crates.io](https://crates.io/keywords/ashlar).
