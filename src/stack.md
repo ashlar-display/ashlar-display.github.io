@@ -3,11 +3,12 @@
 One HDMI 2.1 connection, from the first EDID read to video on the wire. "Your code" is the
 part you write; it calls each crate in turn.
 
-The DDC bus (hdmi-hal's `DdcBus`) carries the EDID reads and, through `ScdcOverDdc`,
-culvert's SCDC reads and writes. The sink only answers: every exchange on it starts at the
-source.
+The EDID reads and culvert's SCDC reads and writes share one DDC bus.
 
 ## 1–2. Read the sink and choose a configuration
+
+concordance's conversion and ranked `negotiate` need `alloc`. Without it, `is_config_viable`
+checks one configuration at a time.
 
 ```mermaid
 sequenceDiagram
@@ -30,7 +31,8 @@ sequenceDiagram
     APP->>PIAF: capabilities_from_edid
     PIAF-->>APP: DisplayCapabilities
 
-    APP->>APP: DisplayCapabilities →<br/>SinkCapabilities
+    APP->>CON: sink_capabilities_from_display
+    CON-->>APP: SinkCapabilities, and warnings
     APP->>CON: negotiate(sink, source, cable)
     CON-->>APP: ranked NegotiatedConfigs,<br/>each with its ReasoningTrace
     APP->>APP: pick one: an FRL rate,<br/>or TMDS

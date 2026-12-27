@@ -18,7 +18,7 @@ documented boundary.
 |----------------------|-------------------------------------------------------|----------------------------|
 | Integration          | compositor glue, DRM/KMS, source capability query     | planned                    |
 | Driver-adjacent      | FRL link training, TMDS bring-up                      | plumbob, spiritlevel       |
-| Protocol             | CEC, eARC, HDCP                                       | planned                    |
+| Protocol             | CEC, eARC, HDCP link management                       | planned                    |
 | Signaling            | InfoFrames, SCDC                                      | cartouche, culvert         |
 | Negotiation          | enumeration, validation, ranking                      | concordance                |
 | Parsing              | EDID, DisplayID                                       | piaf                       |
@@ -32,11 +32,18 @@ hdmi-hal, culvert, plumbob and spiritlevel each have an `-async` companion.
 
 ## What you bring
 
-The stack is a set of libraries, not a driver. For a working link your code supplies:
+The stack is a set of libraries, not a driver. Where the operating system's display driver
+brings up the link, as under a Linux compositor, you need only parsing and negotiation
+(piaf and concordance), and you tell concordance the source's and the cable's limits. To
+bring up a link yourself, your code supplies:
 
 - **A PHY driver**, implementing hdmi-hal's `TmdsPhy` and, for FRL, `FrlPhy`. No hardware
   implementation ships: hdmi-hal-i2c-dev's `StubPhy` only passes each call to your
   callback.
+- **PHY power**: a PHY with its own power control (`PhyPower`) is yours to power on before
+  the link comes up; no crate does it for you.
+- **The video itself**: the timing generator, pixel encoding, and deep colour or compression
+  where the configuration uses them. hdmi-hal has no trait for these.
 - **InfoFrame transmission**: handing the encoded packets to your transmitter, for which
   hdmi-hal has no trait.
 - **The DDC bus**, as a `DdcBus`. On Linux userspace, hdmi-hal-i2c-dev provides one over
@@ -55,8 +62,8 @@ Not built yet, so for now also yours:
 - Building InfoFrames from the configuration and validating them (cartouche encodes and
   decodes them)
 
-CEC, eARC, HDCP and further PHY configuration are planned too; a link comes up without
-them.
+CEC, eARC, HDCP link management and further PHY configuration are planned too; a link comes
+up without them. HDCP's cryptography stays in hardware or firmware.
 
-All crates are open source under the MPL-2.0 and published on
-[crates.io](https://crates.io/keywords/ashlar).
+[Principles](principles.md) says what the crates hold to. All are open source under the
+MPL-2.0 and published on [crates.io](https://crates.io/keywords/ashlar).
