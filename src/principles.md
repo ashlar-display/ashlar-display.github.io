@@ -1,8 +1,10 @@
 # Principles
 
-- **Policy at the right layer.** Parsing, protocol and hardware layers are judgment-free:
-  they implement the standard and report what they find. The negotiation layer is where
-  opinions live: it ranks candidates by a `NegotiationPolicy` you can override.
+- **Policy at the right layer.** The parsing, signaling and hardware abstraction layers are
+  judgment-free: they implement the standard and report what they find. The negotiation
+  layer is where opinions live: it ranks candidates by a `NegotiationPolicy` you can
+  override. The driver-adjacent crates take settings, with documented defaults, for what
+  drivers do differently.
 - **Modular: pick, combine, replace.** Every layer can be used on its own, combined with
   the others, or replaced by an implementation of the trait the layer above defines.
 - **Extensible without forking.** Every library in the stack is designed to be customized
